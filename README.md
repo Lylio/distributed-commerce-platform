@@ -11,6 +11,8 @@ Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vit
 | Inventory | 8082 | 5434 | Reserve/reject stock and compensate payment failures |
 | Payment | 8083 | 5435 | Persist deterministic simulated payment decisions |
 
+## System Architecture & Data Flow
+
 <img width="5560" height="8593" alt="diagram" src="https://github.com/user-attachments/assets/d36e4d82-f66b-4d1b-b56d-18d20f955118" />
 
 
