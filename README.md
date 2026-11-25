@@ -5,6 +5,21 @@ Distributed Commerce Platform is a development storefront backed by separate Ord
 
 Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vite frontend. Three services own separate databases and communicate through Kafka choreography. Payment is a simulator; this is a development backend, not a production store.
 
+### Tech Stack
+
+| Component | Tech |
+| --- | --- |
+| Local Run | [![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#start-with-docker) |
+| Frontend | ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) |
+| Backend | ![Java JDK 21](https://img.shields.io/badge/JAVA-JDK%2021-green?style=for-the-badge) ![Spring Boot 4.1.1](https://img.shields.io/badge/Spring_Boot_4.1.1-white?style=for-the-badge&logo=springboot&logoColor=6DB33F) |
+| Database | ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white) ![Flyway](https://img.shields.io/badge/Flyway-CC0200?style=for-the-badge&logo=flyway&logoColor=white) |
+| Messaging | ![Apache Kafka 4.1](https://img.shields.io/badge/Apache_Kafka_4.1-231F20?style=for-the-badge&logo=apachekafka&logoColor=white) |
+| Web Server | ![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white) |
+| Client Build | ![npm](https://img.shields.io/badge/npm-white?style=for-the-badge&logo=npm&logoColor=CB3837) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white) |
+| Server Build | ![Maven](https://img.shields.io/badge/Maven-white?style=for-the-badge&logo=apachemaven&logoColor=C71A36) |
+| Testing | ![JUnit 5](https://img.shields.io/badge/JUnit_5-25A162?style=for-the-badge&logo=junit5&logoColor=white) ![Testcontainers](https://img.shields.io/badge/Testcontainers-2496ED?style=for-the-badge) ![Playwright](https://img.shields.io/badge/Playwright-2E7D32?style=for-the-badge) |
+| Repo Size | ![Repo Size](https://img.shields.io/github/repo-size/Lylio/distributed-commerce-platform?style=for-the-badge) |
+
 | Service | HTTP port | PostgreSQL host port | Responsibility |
 |---|---:|---:|---|
 | Order | 8081 | 5433 | Create/retrieve orders, coordinate lifecycle |
