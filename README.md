@@ -46,6 +46,12 @@ flowchart LR
 
 Every outgoing event is inserted into the owning service's `outbox_events` table in the business transaction. A scheduled relay publishes acknowledged Kafka messages and then marks rows as published. Failures leave the row pending. A crash between Kafka acknowledgement and database commit can deliver a duplicate: delivery is **at least once**, with the original event ID and payload preserved. Consumers use durable per-order outcomes and stock/order locks to make replay safe. Early payment results are persisted in Order's database until its inventory notification arrives.
 
+## Design decisions
+
+### Releasing reserved stock when payment fails
+
+We reserve stock before requesting payment so two shoppers can’t buy the same last item, and so we don’t attempt payment for an order we can’t fulfil. If payment fails, the Order Service cancels the order and the Inventory Service releases the reserved quantity. To verify this, note the available stock for an in-stock product, force a payment failure using the demo instructions below, and place a new order. Confirm that the order becomes CANCELLED and that available stock returns to its starting value once the release completes.
+
 ## Start with Docker
 
 Prerequisites: Docker Engine with Compose v2 or newer. Java, Maven and Node are built inside multi-stage images; no local toolchain is required. Keep ports 5173, 8081–8083, 5433–5435 and 9092 free.
