@@ -50,7 +50,7 @@ Every outgoing event is inserted into the owning service's `outbox_events` table
 
 ### Releasing reserved stock when payment fails
 
-We reserve stock before requesting payment so two shoppers can’t buy the same last item, and so we don’t attempt payment for an order we can’t fulfil. If payment fails, the Order Service cancels the order and the Inventory Service releases the reserved quantity. To verify this, note the available stock for an in-stock product, force a payment failure using the demo instructions below, and place a new order. Confirm that the order becomes CANCELLED and that available stock returns to its starting value once the release completes.
+We reserve stock before requesting payment so two shoppers can’t buy the same last item, and so we don’t attempt payment for an order we can’t fulfil. If payment fails, the Order Service cancels the order and the Inventory Service releases the reserved quantity. To verify this, note the available stock for an in-stock product, force a payment failure using the demo instructions below, and place a new order. Confirm that the order becomes `CANCELLED` and that available stock returns to its starting value once the release completes.
 
 ## Start with Docker
 
