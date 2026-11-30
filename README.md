@@ -31,6 +31,7 @@ Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vit
 <img width="5560" height="8593" alt="diagram" src="https://github.com/user-attachments/assets/d36e4d82-f66b-4d1b-b56d-18d20f955118" />
 
 <br>
+
 `integration-tests` is a verification-only Maven module. It starts three independent Spring contexts with three PostgreSQL containers and a Kafka container. It does not add a deployed service or runtime dependency between services.
 
 ```mermaid
