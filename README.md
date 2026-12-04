@@ -1,13 +1,11 @@
 # Distributed Commerce Platform
 
-<<<<<<< HEAD
 ## Description
 Distributed Commerce Platform is a development storefront backed by separate Order, Inventory, and Payment services. A shopper browses catalogue and live stock, persists a bag, checks out, then polls the order receipt; Kafka choreography reserves stock, simulates payment, and confirms or cancels the order, with compensation on payment failure. The graph includes the major dashboard and monitoring capabilities. Unsampled service internals are represented only where the README documents their behavior; edges reflect shown calls or documented HTTP/event flows.
 
 Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vite frontend. Three services own separate databases and communicate through Kafka choreography. Payment is a simulator; this is a development backend, not a production store.
-=======
+
 Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vite frontend. Three services own separate databases and communicate through Kafka choreography. Payment is a simulator; this is a development backend, not a production store - bear this in mind.
->>>>>>> 5dab755 (small update to README)
 
 ### Tech Stack
 
