@@ -119,6 +119,43 @@ To demonstrate inventory rejection, use product `33333333-3333-3333-3333-3333333
 
 Restore normal simulation with `docker compose up -d --wait payment-service`. To force success use `PAYMENT_SIMULATION_OUTCOME=SUCCEEDED docker compose up -d --wait payment-service`. Outcomes apply only to new payments; existing payment decisions are immutable.
 
+## Run the API Gateway
+
+The API Gateway is a Spring Boot service built with Spring Cloud Gateway. It provides a rate-limited entry point for the Orders API. Requests to `http://localhost:8080/api/orders` are forwarded to the Order Service at `http://localhost:8081/orders`.
+
+By default, each client IP can send a burst of five requests. The gateway replenishes one token per second, and each forwarded request consumes one token. When the bucket is empty, the gateway returns `429 Too Many Requests` with a `Retry-After` header.
+
+### Start the platform and gateway
+
+You’ll need Docker with Compose v2 for the platform, plus Java 21 and Maven for the gateway. From the repository root, start the platform and wait for its services to become healthy:
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+From the same directory, start the gateway in its own terminal:
+
+```bash
+mvn -f java-api-gateway/pom.xml spring-boot:run
+```
+
+In another terminal, call the Orders API through the gateway:
+
+```bash
+curl -i http://localhost:8080/api/orders
+```
+
+To see the rate limiter in action, wait five seconds for the bucket to refill, then send a burst:
+
+```bash
+for i in {1..10}; do
+  curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/orders
+done
+```
+
+Use port `8080` to exercise the gateway. The storefront’s existing Nginx proxy continues to call the Order Service directly.
+
 ## Configuration
 
 Each application supports normal Spring Boot configuration overrides. Shared environment variables, supplied independently to each process:

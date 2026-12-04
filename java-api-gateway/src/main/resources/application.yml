@@ -1,0 +1,32 @@
+server:
+  address: ${GATEWAY_BIND_ADDRESS:127.0.0.1}
+  port: ${GATEWAY_PORT:8080}
+  forward-headers-strategy: none
+
+spring:
+  application:
+    name: java-api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 5s
+          routes:
+            - id: orders
+              uri: ${ORDERS_SERVICE_URI:http://localhost:8081}
+              predicates:
+                - Path=/api/orders,/api/orders/**
+              filters:
+                - name: ClientRateLimit
+                  args:
+                    capacity: ${ORDERS_BURST_CAPACITY:5}
+                    refill-per-second: ${ORDERS_REFILL_PER_SECOND:1}
+                - StripPrefix=1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
