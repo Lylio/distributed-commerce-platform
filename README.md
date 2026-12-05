@@ -1,11 +1,13 @@
 # Distributed Commerce Platform
 
 ## Description
-Distributed Commerce Platform is a development storefront backed by separate Order, Inventory, and Payment services. A shopper browses catalogue and live stock, persists a bag, checks out, then polls the order receipt; Kafka choreography reserves stock, simulates payment, and confirms or cancels the order, with compensation on payment failure. The graph includes the major dashboard and monitoring capabilities. Unsampled service internals are represented only where the README documents their behavior; edges reflect shown calls or documented HTTP/event flows.
+Distributed Commerce Platform is a development storefront backed by separate Order, Inventory, and Payment services. Shoppers browse the catalogue and live stock, save items to their bag, and track orders after checkout. The services use Kafka to coordinate stock reservation, simulated payment, and order confirmation or cancellation. If payment fails, Inventory releases the reserved stock.
 
 Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vite frontend. Three services own separate databases and communicate through Kafka choreography. Payment is a simulator; this is a development backend, not a production store.
 
 Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vite frontend. Three services own separate databases and communicate through Kafka choreography. Payment is a simulator; this is a development backend, not a production store - bear this in mind.
+
+A standalone [Java API Gateway](#run-the-api-gateway) provides a rate-limited entry point for the Orders API. It forwards `/api/orders` on port `8080` to the Order Service and returns `429 Too Many Requests` when a client exceeds its allowance.
 
 ### Tech Stack
 
@@ -14,6 +16,7 @@ Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vit
 | Local Run | [![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#start-with-docker) |
 | Frontend | ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) |
 | Backend | ![Java JDK 21](https://img.shields.io/badge/JAVA-JDK%2021-green?style=for-the-badge) ![Spring Boot 4.1.1](https://img.shields.io/badge/Spring_Boot_4.1.1-white?style=for-the-badge&logo=springboot&logoColor=6DB33F) |
+| API Gateway | ![Spring Cloud Gateway](https://img.shields.io/badge/Spring_Cloud_Gateway-6DB33F?style=for-the-badge&logo=spring&logoColor=white) ![Spring Boot 3.5.16](https://img.shields.io/badge/Spring_Boot_3.5.16-white?style=for-the-badge&logo=springboot&logoColor=6DB33F) |
 | Database | ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white) ![Flyway](https://img.shields.io/badge/Flyway-CC0200?style=for-the-badge&logo=flyway&logoColor=white) |
 | Messaging | ![Apache Kafka 4.1](https://img.shields.io/badge/Apache_Kafka_4.1-231F20?style=for-the-badge&logo=apachekafka&logoColor=white) |
 | Web Server | ![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white) |
@@ -24,29 +27,36 @@ Java 21, Spring Boot 4.1.1, PostgreSQL 17, Kafka, and a React + TypeScript + Vit
 
 | Service | HTTP port | PostgreSQL host port | Responsibility |
 |---|---:|---:|---|
+| API Gateway | 8080 | — | Rate-limit requests by client IP and forward them to the Order Service |
 | Order | 8081 | 5433 | Create/retrieve orders, coordinate lifecycle |
 | Inventory | 8082 | 5434 | Reserve/reject stock and compensate payment failures |
 | Payment | 8083 | 5435 | Persist deterministic simulated payment decisions |
 
 ## System Architecture & Data Flow
 
-<img width="5560" height="8593" alt="diagram" src="https://github.com/user-attachments/assets/d36e4d82-f66b-4d1b-b56d-18d20f955118" />
-
-<br>
-<br>
-
-`integration-tests` is a verification-only Maven module. It starts three independent Spring contexts with three PostgreSQL containers and a Kafka container. It does not add a deployed service or runtime dependency between services.
-
 ```mermaid
-flowchart LR
-    Client -->|POST /orders| Order
-    Order -->|order-created| Inventory
-    Inventory -->|inventory-reserved| Order
-    Inventory -->|inventory-reserved| Payment
-    Inventory -->|inventory-rejected| Order
-    Payment -->|payment-result| Order
-    Order -->|order-cancelled| Inventory
+flowchart TD
+    Shopper["Shopper"] --> Storefront["React storefront via Nginx · 5173"]
+    Client["API client"] -->|"/api/orders"| Gateway["Spring Cloud Gateway · 8080"]
+
+    Gateway -->|"Allowed: forwards /orders"| Order["Order Service · 8081"]
+    Gateway -.->|"Rate limited: HTTP 429"| Client
+    Storefront -->|"Catalogue, checkout and order status"| Order
+    Storefront -->|"Live stock"| Inventory["Inventory Service · 8082"]
+
+    Order -->|"Publishes order-created or order-cancelled"| Kafka["Apache Kafka"]
+    Kafka -->|"Delivers order-created or order-cancelled"| Inventory
+    Inventory -->|"Publishes reservation or rejection"| Kafka
+    Kafka -->|"Delivers reservation"| Payment["Payment Service · 8083"]
+    Payment -->|"Publishes payment result"| Kafka
+    Kafka -->|"Delivers inventory and payment outcomes"| Order
+
+    Order --> OrderDB[("Order PostgreSQL · 5433")]
+    Inventory --> InventoryDB[("Inventory PostgreSQL · 5434")]
+    Payment --> PaymentDB[("Payment PostgreSQL · 5435")]
 ```
+
+The storefront uses its Nginx proxy to reach the commerce services. API clients can call the Orders API through the [Java API Gateway](#run-the-api-gateway), which runs alongside Docker Compose. The gateway allows a burst of five requests per client IP and replenishes one token per second. Requests that exceed the allowance receive `429 Too Many Requests` with a `Retry-After` header. The PostgreSQL ports shown are the published host ports.
 
 Every outgoing event is inserted into the owning service's `outbox_events` table in the business transaction. A scheduled relay publishes acknowledged Kafka messages and then marks rows as published. Failures leave the row pending. A crash between Kafka acknowledgement and database commit can deliver a duplicate: delivery is **at least once**, with the original event ID and payload preserved. Consumers use durable per-order outcomes and stock/order locks to make replay safe. Early payment results are persisted in Order's database until its inventory notification arrives.
 
