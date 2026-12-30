@@ -1,4 +1,4 @@
-# Distributed Commerce Platform
+# Distributed Commerce Platform 🧩
 
 ## Description
 Distributed Commerce Platform is a development storefront backed by separate Order, Inventory, and Payment services. Shoppers browse the catalogue and live stock, save items to their bag, and track orders after checkout. The services use Kafka to coordinate stock reservation, simulated payment, and order confirmation or cancellation. If payment fails, Inventory releases the reserved stock.
